@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Петрик, капусточка!</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #f6f3ea;
+      --panel: #ffffff;
+      --ink: #1e1d1a;
+      --muted: #6e6a61;
+      --green: #38b000;
+      --green-dark: #267d00;
+      --amber: #ff9f1c;
+      --danger: #e63946;
+      --line: #1e1d1a;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 12px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 9px;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 420px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .top-bar {
+      width: 100%;
+      background: var(--panel);
+      border: 2px solid var(--line);
+      border-bottom-width: 4px;
+      border-radius: 16px;
+      padding: 9px 12px;
+    }
+
+    .head-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .app-title {
+      font-size: 17px;
+      font-weight: 900;
+      margin: 0;
+    }
+
+    .right-chips {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .player-chip {
+      font-size: 11px;
+      font-weight: 800;
+      background: #e6f4ff;
+      border: 1.5px solid var(--line);
+      border-radius: 999px;
+      padding: 2px 8px;
+      max-width: 116px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .round-chip {
+      font-size: 12px;
+      font-weight: 800;
+      background: #fff3c4;
+      border: 2px solid var(--line);
+      border-radius: 999px;
+      padding: 2px 9px;
+    }
+
+    .nav-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      margin-top: 8px;
+    }
+
+    .tab-btn {
+      background: var(--bg);
+      color: var(--ink);
+      border: 1.5px solid var(--line);
+      border-bottom-width: 3px;
+      border-radius: 11px;
+      padding: 6px 8px;
+      font-size: 12px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--ink);
+      color: #fff;
+    }
+
+    .counters {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .counter-pill {
+      background: var(--bg);
+      border: 1.5px solid rgba(30, 29, 26, 0.2);
+      border-radius: 10px;
+      padding: 5px 5px;
+      text-align: center;
+    }
+
+    .counter-pill span {
+      display: block;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .records-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 7px;
+      padding: 5px 8px;
+      background: #faf7ef;
+      border: 1.5px dashed rgba(30, 29, 26, 0.28);
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .records-strip span {
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .goal-wrap {
+      margin-top: 8px;
+    }
+
+    .goal-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .goal-bar {
+      height: 10px;
+      background: #e6e1d5;
+      border: 1.5px solid var(--line);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .goal-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--green);
+      transition: width 0.2s ease;
+    }
+
+    .scene {
+      position: relative;
+      width: 100%;
+      height: 235px;
+      background: linear-gradient(180deg, #bfe9ff 0%, #e7f7df 68%, #9be06c 68%, #79c949 100%);
+      border: 2.5px solid var(--line);
+      border-bottom-width: 5px;
+      border-radius: 22px;
+      overflow: hidden;
+    }
+
+    .boy-box {
+      position: absolute;
+      left: 14px;
+      bottom: 18px;
+      z-index: 3;
+      transition: transform 0.2s ease;
+    }
+
+    .boy-box.shout {
+      transform: translateX(6px) rotate(4deg);
+    }
+
+    .say-cloud {
+      position: absolute;
+      top: -34px;
+      left: 0;
+      background: #fff;
+      border: 2px solid var(--line);
+      border-radius: 12px;
+      padding: 2px 8px;
+      font-size: 12px;
+      font-weight: 900;
+      white-space: nowrap;
+      opacity: 0;
+      transform: translateY(5px);
+      transition: opacity 0.15s ease, transform 0.15s ease;
+      pointer-events: none;
+    }
+
+    .say-cloud.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .cabbage-spot {
+      position: absolute;
+      left: 46%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      z-index: 2;
+      font-size: 30px;
+      line-height: 1;
+      cursor: pointer;
+      transition: transform 0.2s ease;
+    }
+
+    .cabbage-spot.gold {
+      filter: drop-shadow(0 0 8px #ffd000);
+      animation: goldBob 0.6s ease-in-out infinite alternate;
+    }
+
+    @keyframes goldBob {
+      from { transform: translateX(-50%) scale(1) rotate(-5deg); }
+      to { transform: translateX(-50%) scale(1.16) rotate(5deg); }
+    }
+
+    .bunny-roam {
+      position: absolute;
+      left: 58%;
+      bottom: 18px;
+      z-index: 4;
+      animation: bunnyWander 5.2s ease-in-out infinite;
+    }
+
+    .bunny-roam.locked-on {
+      animation: none;
+      transition: left 0.3s ease;
+    }
+
+    @keyframes bunnyWander {
+      0%   { left: 56%; transform: scaleX(1); }
+      20%  { left: 74%; transform: scaleX(1); }
+      45%  { left: 62%; transform: scaleX(1); }
+      52%  { left: 62%; transform: scaleX(-1); }
+      76%  { left: 78%; transform: scaleX(-1); }
+      95%  { left: 58%; transform: scaleX(-1); }
+      100% { left: 56%; transform: scaleX(1); }
+    }
+
+    .bunny-hop-inner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      animation: bunnySkip 0.9s ease-in-out infinite;
+    }
+
+    .bunny-hop-inner.eating {
+      animation: bunnyMunch 0.28s ease-in-out infinite;
+    }
+
+    @keyframes bunnySkip {
+      0%, 100% { transform: translateY(0); }
+      45% { transform: translateY(-13px); }
+      75% { transform: translateY(-4px); }
+    }
+
+    @keyframes bunnyMunch {
+      0%, 100% { transform: scale(1, 1); }
+      50% { transform: scale(1.08, 0.92); }
+    }
+
+    .bunny-note {
+      position: absolute;
+      top: -28px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1.5px solid var(--line);
+      border-radius: 10px;
+      padding: 2px 7px;
+      font-size: 10px;
+      font-weight: 800;
+      white-space: nowrap;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+      pointer-events: none;
+    }
+
+    .bunny-note.show {
+      opacity: 1;
+    }
+
+    .pop-gain {
+      position: absolute;
+      z-index: 6;
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--ink);
+      background: #fff;
+      border: 1.5px solid var(--line);
+      border-radius: 8px;
+      padding: 1px 6px;
+      pointer-events: none;
+      animation: riseFade 0.65s ease-out forwards;
+    }
+
+    @keyframes riseFade {
+      0% { opacity: 1; transform: translateY(0); }
+      100% { opacity: 0; transform: translateY(-34px); }
+    }
+
+    .eat-box {
+      display: none;
+      width: 100%;
+      background: #fff7d6;
+      border: 2px solid var(--line);
+      border-bottom-width: 4px;
+      border-radius: 16px;
+      padding: 10px 12px;
+      text-align: center;
+    }
+
+    .eat-box.show {
+      display: block;
+    }
+
+    .eat-btn {
+      margin-top: 6px;
+      background: var(--green);
+      color: #fff;
+      border: 2px solid var(--line);
+      border-bottom-width: 3px;
+      border-radius: 12px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .action-row {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+
+    .big-btn {
+      border: 2px solid var(--line);
+      border-bottom-width: 5px;
+      border-radius: 16px;
+      padding: 13px 10px;
+      font-size: 15px;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .big-btn.btn-petrik {
+      background: var(--green);
+      color: #fff;
+    }
+
+    .big-btn.btn-kap {
+      background: var(--amber);
+      color: var(--ink);
+    }
+
+    .big-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .big-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      border-bottom-width: 3px;
+    }
+
+    .btn-hint {
+      font-size: 11px;
+      font-weight: 700;
+      opacity: 0.92;
+    }
+
+    .upgrades-box {
+      width: 100%;
+      background: var(--panel);
+      border: 2px solid var(--line);
+      border-bottom-width: 4px;
+      border-radius: 16px;
+      padding: 9px 11px;
+    }
+
+    .upgrades-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--muted);
+      margin-bottom: 7px;
+      gap: 8px;
+    }
+
+    .reset-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .reset-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      text-decoration: underline;
+      cursor: pointer;
+      padding: 2px 4px;
+    }
+
+    .reset-btn.confirm-armed {
+      color: #fff;
+      background: var(--danger);
+      border: 1.5px solid var(--line);
+      border-radius: 8px;
+      text-decoration: none;
+      padding: 3px 8px;
+      font-weight: 900;
+    }
+
+    .cancel-reset-btn {
+      background: var(--bg);
+      color: var(--ink);
+      border: 1.5px solid var(--line);
+      border-radius: 8px;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 3px 6px;
+      cursor: pointer;
+    }
+
+    .upgrades-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .upg-btn {
+      background: var(--bg);
+      color: var(--ink);
+      border: 1.5px solid var(--line);
+      border-bottom-width: 3px;
+      border-radius: 12px;
+      padding: 7px 9px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .upg-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .upg-cost {
+      font-size: 11px;
+      color: var(--green-dark);
+      font-weight: 800;
+    }
+
+    /* Страница рекордов */
+    .board-page {
+      display: none;
+      width: 100%;
+      background: var(--panel);
+      border: 2px solid var(--line);
+      border-bottom-width: 5px;
+      border-radius: 20px;
+      padding: 12px;
+    }
+
+    .board-page.active {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .board-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .board-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 900;
+    }
+
+    .board-note {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .leader-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .leader-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg);
+      border: 1.5px solid var(--line);
+      border-radius: 13px;
+      padding: 8px 10px;
+    }
+
+    .leader-row.is-me {
+      background: #e8fbe0;
+      border-width: 2px;
+    }
+
+    .leader-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .leader-rank {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      background: #fff3c4;
+      border: 1.5px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+
+    .leader-name-wrap {
+      min-width: 0;
+    }
+
+    .leader-name {
+      font-size: 13px;
+      font-weight: 900;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .leader-sub {
+      font-size: 10px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .leader-score {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .leader-score strong {
+      display: block;
+      font-size: 13px;
+      font-weight: 900;
+    }
+
+    .leader-score span {
+      font-size: 10px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    /* Обязательное окно ввода имени при первом запуске */
+    .name-gate {
+      position: fixed;
+      inset: 0;
+      z-index: 99;
+      background: rgba(246, 243, 234, 0.96);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .name-gate.show {
+      display: flex;
+    }
+
+    .name-card {
+      width: 100%;
+      max-width: 380px;
+      background: var(--panel);
+      border: 2.5px solid var(--line);
+      border-bottom-width: 6px;
+      border-radius: 22px;
+      padding: 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .name-card h2 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 900;
+    }
+
+    .name-card p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .name-input {
+      width: 100%;
+      padding: 11px 12px;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--ink);
+      background: var(--bg);
+      border: 2px solid var(--line);
+      border-radius: 12px;
+      outline: none;
+      user-select: text;
+    }
+
+    .name-error {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--danger);
+      min-height: 15px;
+    }
+
+    .name-submit {
+      width: 100%;
+      padding: 12px;
+      font-size: 15px;
+      font-weight: 900;
+      color: #fff;
+      background: var(--green);
+      border: 2px solid var(--line);
+      border-bottom-width: 4px;
+      border-radius: 14px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-shell">
+    <div class="top-bar">
+      <div class="head-line">
+        <h1 class="app-title">Петрик, капусточка!</h1>
+        <div class="right-chips">
+          <button class="player-chip" id="playerChip" onclick="openNameGate()" title="Изменить имя"></button>
+          <div class="round-chip" id="roundChip">Заход #1</div>
+        </div>
+      </div>
+
+      <div class="nav-tabs">
+        <button class="tab-btn active" id="tabGame" onclick="switchPage('game')">🎮 Игра</button>
+        <button class="tab-btn" id="tabBoard" onclick="switchPage('board')">🏆 Рекорды</button>
+      </div>
+
+      <div class="counters">
+        <div class="counter-pill"><span>Листья</span><strong id="leavesVal">0</strong></div>
+        <div class="counter-pill"><span>Серия</span><strong id="streakVal">x1</strong></div>
+        <div class="counter-pill"><span>Сила</span><strong id="powerVal">+1</strong></div>
+        <div class="counter-pill"><span>Съедено</span><strong id="eatenVal">0</strong></div>
+      </div>
+
+      <div class="records-strip">
+        <div>🏆 Рекорд листьев: <strong id="bestLeavesVal">0</strong></div>
+        <div>🥬 Всего кочанов: <strong id="totalEatenVal">0</strong> <span>(макс. <strong id="bestEatenVal">0</strong>)</span></div>
+      </div>
+
+      <div class="goal-wrap">
+        <div class="goal-top">
+          <span id="goalLabel">До подхода зайца: 0 / 30</span>
+          <span id="statusLabel">🐇 Скачет сам по себе</span>
+        </div>
+        <div class="goal-bar">
+          <div class="goal-fill" id="goalFill"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Страница игры -->
+    <div id="gamePage" style="display: flex; flex-direction: column; gap: 9px;">
+      <div class="scene" id="scene">
+        <div class="boy-box" id="boyBox">
+          <div class="say-cloud" id="sayCloud">Петрик!</div>
+          <svg width="78" height="114" viewBox="0 0 84 122">
+            <ellipse cx="42" cy="116" rx="22" ry="4" fill="rgba(0,0,0,0.2)"/>
+            <rect x="30" y="88" width="10" height="24" rx="5" fill="#2d3a4b" stroke="#1e1d1a" stroke-width="2.2"/>
+            <rect x="44" y="88" width="10" height="24" rx="5" fill="#2d3a4b" stroke="#1e1d1a" stroke-width="2.2"/>
+            <rect x="26" y="50" width="34" height="40" rx="11" fill="#3b82f6" stroke="#1e1d1a" stroke-width="2.2"/>
+            <path d="M58 60 L74 66" stroke="#ffcca0" stroke-width="7" stroke-linecap="round"/>
+            <circle cx="42" cy="30" r="19" fill="#ffcca0" stroke="#1e1d1a" stroke-width="2.2"/>
+            <path d="M23 28 C24 12, 60 12, 61 28 C53 20, 31 20, 23 28 Z" fill="#6b4423" stroke="#1e1d1a" stroke-width="2"/>
+            <circle cx="35" cy="31" r="2.6" fill="#1e1d1a"/>
+            <circle cx="49" cy="31" r="2.6" fill="#1e1d1a"/>
+            <path d="M37 40 Q42 44 47 40" stroke="#1e1d1a" stroke-width="2" fill="none" stroke-linecap="round"/>
+          </svg>
+        </div>
+
+        <div class="cabbage-spot" id="cabbageSpot" onclick="tapCabbage()">🥬</div>
+
+        <div class="bunny-roam" id="bunnyRoam">
+          <div class="bunny-hop-inner" id="bunnyHopInner">
+            <div class="bunny-note" id="bunnyNote">ноль реакции</div>
+            <svg width="74" height="96" viewBox="0 0 80 104">
+              <ellipse cx="40" cy="99" rx="20" ry="4" fill="rgba(0,0,0,0.2)"/>
+              <ellipse cx="31" cy="20" rx="6" ry="18" fill="#ffffff" stroke="#1e1d1a" stroke-width="2.2"/>
+              <ellipse cx="49" cy="20" rx="6" ry="18" fill="#ffffff" stroke="#1e1d1a" stroke-width="2.2"/>
+              <ellipse cx="31" cy="21" rx="2.8" ry="12" fill="#ffa8be"/>
+              <ellipse cx="49" cy="21" rx="2.8" ry="12" fill="#ffa8be"/>
+              <circle cx="62" cy="76" r="5.5" fill="#ffffff" stroke="#1e1d1a" stroke-width="2"/>
+              <ellipse cx="40" cy="72" rx="20" ry="20" fill="#ffffff" stroke="#1e1d1a" stroke-width="2.2"/>
+              <circle cx="40" cy="48" r="16" fill="#ffffff" stroke="#1e1d1a" stroke-width="2.2"/>
+              <circle cx="34" cy="46" r="2.5" fill="#1e1d1a"/>
+              <circle cx="46" cy="46" r="2.5" fill="#1e1d1a"/>
+              <polygon points="38,51 42,51 40,54" fill="#ff6b95"/>
+              <line x1="22" y1="49" x2="30" y2="51" stroke="#1e1d1a" stroke-width="1.6" stroke-linecap="round"/>
+              <line x1="50" y1="51" x2="58" y2="49" stroke="#1e1d1a" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="eat-box" id="eatBox">
+        <div style="font-size: 14px; font-weight: 900;">🎉 Заяц наконец-то подошёл к капусте!</div>
+        <div style="font-size: 11px; color: var(--muted); margin-top: 2px;">Угости его — получишь +1 к силе клика и следующий заход.</div>
+        <button class="eat-btn" onclick="feedBunny()">🥬 Угостить зайца</button>
+      </div>
+
+      <div class="action-row">
+        <button class="big-btn btn-petrik" id="btnPetrik" onclick="clickAction('petrik')">
+          <span>Петрик!</span>
+          <span class="btn-hint">Позвать (+лист)</span>
+        </button>
+        <button class="big-btn btn-kap" id="btnKap" onclick="clickAction('kapustochka')" disabled>
+          <span>Капусточка!</span>
+          <span class="btn-hint" id="kapHint">Нужно 5 зовов</span>
+        </button>
+      </div>
+
+      <div class="upgrades-box">
+        <div class="upgrades-head">
+          <span>Прокачка</span>
+          <div class="reset-controls">
+            <button class="reset-btn" id="resetBtn" onclick="handleResetClick()">Сбросить</button>
+            <button class="cancel-reset-btn" id="cancelResetBtn" onclick="cancelReset()" style="display: none;">Отмена</button>
+          </div>
+        </div>
+        <div class="upgrades-grid">
+          <button class="upg-btn" id="upgLoud" onclick="buyUpg('loud')">
+            <span>📣 Погромче</span>
+            <span class="upg-cost" id="costLoud">15 листьев</span>
+          </button>
+          <button class="upg-btn" id="upgLure" onclick="buyUpg('lure')">
+            <span>🥬 Хрустящий лист</span>
+            <span class="upg-cost" id="costLure">30 листьев</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Страница рекордов -->
+    <div class="board-page" id="boardPage">
+      <div class="board-top">
+        <h2 class="board-title">🏆 Таблица рекордов</h2>
+        <button class="tab-btn" onclick="switchPage('game')">← К игре</button>
+      </div>
+      <div class="board-note">
+        Показывает результаты игроков на этом устройстве/профиле. Для общей таблицы между разными телефонами можно подключить внешний сервер или базу данных.
+      </div>
+      <div class="leader-list" id="leaderList"></div>
+    </div>
+  </div>
+
+  <!-- Обязательное окно ввода имени при первом запуске -->
+  <div class="name-gate" id="nameGate">
+    <form class="name-card" onsubmit="submitPlayerName(event)">
+      <h2>Как тебя зовут?</h2>
+      <p>Введи имя или ник — без него начать игру не получится, и он попадёт в таблицу рекордов.</p>
+      <input
+        type="text"
+        class="name-input"
+        id="nameInput"
+        maxlength="20"
+        placeholder="Например, Тимчик"
+        autocomplete="off"
+      />
+      <div class="name-error" id="nameError"></div>
+      <button type="submit" class="name-submit">Начать игру</button>
+    </form>
+  </div>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp;
+    const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      try {
+        if (tg.setHeaderColor) tg.setHeaderColor('#f6f3ea');
+        if (tg.setBackgroundColor) tg.setBackgroundColor('#f6f3ea');
+      } catch {}
+    }
+
+    function hapticImpact(style) {
+      try {
+        if (tg && tg.HapticFeedback) {
+          tg.HapticFeedback.impactOccurred(style || 'light');
+        }
+      } catch {}
+    }
+
+    function hapticNotify(type) {
+      try {
+        if (tg && tg.HapticFeedback) {
+          tg.HapticFeedback.notificationOccurred(type || 'success');
+        }
+      } catch {}
+    }
+
+    function hapticSelect() {
+      try {
+        if (tg && tg.HapticFeedback && tg.HapticFeedback.selectionChanged) {
+          tg.HapticFeedback.selectionChanged();
+        }
+      } catch {}
+    }
+
+    const storageScope = tgUser && tgUser.id ? `tg_${tgUser.id}` : 'guest';
+    const STORAGE_KEY = `petrik_simple_v9_${storageScope}`;
+    const LEADERBOARD_KEY = `petrik_leaderboard_v1_${storageScope}`;
+
+    const KAP_NEED = 5;
+    const KAP_CHARGES = 2;
+
+    const AUDIO_BANK = {
+      petrik: [
+        { file: 'petrik.mp3', label: 'Петрик!' },
+        { file: 'petrik2.mp3', label: 'Петрик!' },
+        { file: 'petrik3.mp3', label: 'Петрик!' },
+        { file: 'petrik4.mp3', label: 'Петрик!' }
+      ],
+      kapustochka: [
+        { file: 'kapustochka.mp3', label: 'Капусточка!' },
+        { file: 'kapustocka2.mp3', label: 'Капусточка!' }
+      ]
+    };
+
+    const DEFAULT_STATE = {
+      playerName: '',
+      round: 1,
+      leaves: 0,
+      bestLeaves: 0,
+      goal: 30,
+      progress: 0,
+      bonusPower: 0,
+      loudLvl: 0,
+      lureLvl: 0,
+      eaten: 0,
+      totalEaten: 0,
+      bestEaten: 0,
+      reached: false,
+      kapCharge: 0,
+      kapLeft: 0,
+      streak: 1,
+      lastTap: 0
+    };
+
+    let state = loadState();
+    let leaderboard = loadLeaderboard();
+    let goldMode = false;
+    let goldTimer = null;
+    let lastIndex = { petrik: -1, kapustochka: -1 };
+    let activeAudio = null;
+    let resetArmed = false;
+    let resetDisarmTimer = null;
+    let currentPage = 'game';
+
+    function syncRecords() {
+      state.bestLeaves = Math.max(state.bestLeaves || 0, state.leaves || 0);
+      state.totalEaten = Math.max(state.totalEaten || 0, state.eaten || 0);
+      state.bestEaten = Math.max(state.bestEaten || 0, state.eaten || 0);
+    }
+
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        const merged = saved ? { ...DEFAULT_STATE, ...saved } : { ...DEFAULT_STATE };
+        merged.playerName = (merged.playerName || '').trim();
+        merged.bestLeaves = Math.max(merged.bestLeaves || 0, merged.leaves || 0);
+        merged.totalEaten = Math.max(merged.totalEaten || 0, merged.eaten || 0);
+        merged.bestEaten = Math.max(merged.bestEaten || 0, merged.eaten || 0);
+        return merged;
+      } catch {
+        return { ...DEFAULT_STATE };
+      }
+    }
+
+    function loadLeaderboard() {
+      try {
+        const rows = JSON.parse(localStorage.getItem(LEADERBOARD_KEY));
+        return Array.isArray(rows) ? rows : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function updateLeaderboard() {
+      const cleanName = (state.playerName || '').trim();
+      if (!cleanName) return;
+
+      const entryId = tgUser && tgUser.id ? `user_${tgUser.id}` : `name_${cleanName.toLowerCase()}`;
+      const existingIdx = leaderboard.findIndex((item) => item.id === entryId);
+      const recordItem = {
+        id: entryId,
+        name: cleanName,
+        bestLeaves: state.bestLeaves || 0,
+        totalEaten: state.totalEaten || 0,
+        round: state.round || 1,
+        isMe: true
+      };
+
+      if (existingIdx >= 0) {
+        leaderboard[existingIdx] = recordItem;
+      } else {
+        leaderboard.push(recordItem);
+      }
+
+      leaderboard.sort((a, b) => (b.bestLeaves - a.bestLeaves) || (b.totalEaten - a.totalEaten));
+      leaderboard = leaderboard.slice(0, 20);
+
+      try {
+        localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(leaderboard));
+      } catch {}
+    }
+
+    function saveState() {
+      syncRecords();
+      updateLeaderboard();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {}
+    }
+
+    function openNameGate() {
+      const gate = document.getElementById('nameGate');
+      const input = document.getElementById('nameInput');
+      const err = document.getElementById('nameError');
+      err.textContent = '';
+      input.value = state.playerName || '';
+      gate.classList.add('show');
+      setTimeout(() => input.focus(), 50);
+    }
+
+    function ensurePlayerName() {
+      if (!(state.playerName || '').trim()) {
+        openNameGate();
+        return false;
+      }
+      return true;
+    }
+
+    function submitPlayerName(e) {
+      e.preventDefault();
+      const input = document.getElementById('nameInput');
+      const err = document.getElementById('nameError');
+      const val = (input.value || '').trim().replace(/\s+/g, ' ');
+
+      if (val.length < 2) {
+        err.textContent = 'Введите хотя бы 2 символа.';
+        hapticNotify('error');
+        return;
+      }
+
+      state.playerName = val;
+      err.textContent = '';
+      document.getElementById('nameGate').classList.remove('show');
+      hapticNotify('success');
+      saveState();
+      render();
+    }
+
+    function switchPage(page) {
+      if (!ensurePlayerName()) return;
+      currentPage = page;
+      hapticSelect();
+      document.getElementById('gamePage').style.display = page === 'game' ? 'flex' : 'none';
+      document.getElementById('boardPage').classList.toggle('active', page === 'board');
+      document.getElementById('tabGame').classList.toggle('active', page === 'game');
+      document.getElementById('tabBoard').classList.toggle('active', page === 'board');
+      render();
+    }
+
+    function getPower() {
+      return 1 + state.bonusPower + state.loudLvl + state.lureLvl * 2;
+    }
+
+    function getCost(type) {
+      if (type === 'loud') return Math.round(15 * Math.pow(1.65, state.loudLvl));
+      return Math.round(30 * Math.pow(1.7, state.lureLvl));
+    }
+
+    function playSingleClip(type, onLabel) {
+      const bank = AUDIO_BANK[type] || [];
+      if (!bank.length) return;
+
+      if (activeAudio) {
+        activeAudio.pause();
+        activeAudio.currentTime = 0;
+        activeAudio = null;
+      }
+
+      let idx = Math.floor(Math.random() * bank.length);
+      if (bank.length > 1 && idx === lastIndex[type]) {
+        idx = (idx + 1) % bank.length;
+      }
+      lastIndex[type] = idx;
+
+      const entry = bank[idx];
+      const audio = new Audio(entry.file);
+      activeAudio = audio;
+
+      audio.play().then(() => {
+        if (onLabel) onLabel(entry.label);
+      }).catch(() => {});
+    }
+
+    function popText(txt, xPct, yPct) {
+      const scene = document.getElementById('scene');
+      const el = document.createElement('div');
+      el.className = 'pop-gain';
+      el.textContent = txt;
+      el.style.left = xPct + '%';
+      el.style.top = yPct + '%';
+      scene.appendChild(el);
+      setTimeout(() => el.remove(), 660);
+    }
+
+    let boyTimer;
+    let bunnyTimer;
+
+    function showSpeech(boyTxt, bunnyTxt) {
+      const boy = document.getElementById('boyBox');
+      const cloud = document.getElementById('sayCloud');
+      const note = document.getElementById('bunnyNote');
+
+      boy.classList.remove('shout');
+      void boy.offsetWidth;
+      boy.classList.add('shout');
+      cloud.textContent = boyTxt;
+      cloud.classList.add('show');
+      clearTimeout(boyTimer);
+      boyTimer = setTimeout(() => cloud.classList.remove('show'), 750);
+
+      note.textContent = bunnyTxt;
+      note.classList.add('show');
+      clearTimeout(bunnyTimer);
+      bunnyTimer = setTimeout(() => note.classList.remove('show'), 800);
+    }
+
+    function bumpStreak() {
+      const now = Date.now();
+      if (now - state.lastTap <= 1400) {
+        state.streak = Math.min(3, Number((state.streak + 0.2).toFixed(1)));
+      } else {
+        state.streak = 1;
+      }
+      state.lastTap = now;
+    }
+
+    function maybeGoldCabbage() {
+      if (goldMode) return;
+      if (Math.random() < 0.15) {
+        goldMode = true;
+        clearTimeout(goldTimer);
+        goldTimer = setTimeout(() => {
+          goldMode = false;
+          render();
+        }, 3000);
+      }
+    }
+
+    function clickAction(type) {
+      if (!ensurePlayerName()) return;
+      if (type === 'kapustochka' && state.kapLeft <= 0) return;
+
+      cancelReset();
+      hapticImpact(type === 'kapustochka' ? 'medium' : 'light');
+      bumpStreak();
+
+      if (type === 'petrik') {
+        if (state.kapLeft <= 0) {
+          state.kapCharge = Math.min(KAP_NEED, state.kapCharge + 1);
+          if (state.kapCharge >= KAP_NEED) {
+            state.kapLeft = KAP_CHARGES;
+            state.kapCharge = 0;
+            hapticSelect();
+          }
+        }
+      } else {
+        state.kapLeft = Math.max(0, state.kapLeft - 1);
+      }
+
+      const mult = type === 'kapustochka' ? 2 : 1;
+      const gain = Math.max(1, Math.round(getPower() * state.streak * mult));
+
+      state.leaves += gain;
+      if (!state.reached) {
+        state.progress = Math.min(state.goal, state.progress + gain);
+        if (state.progress >= state.goal) {
+          state.reached = true;
+          hapticNotify('success');
+        }
+      }
+
+      const ignoringLines = ['ноль реакции', 'скачет дальше', 'не слышит', 'сам по себе'];
+      const bunnyMsg = state.reached
+        ? 'иду к капусте!'
+        : ignoringLines[Math.floor(Math.random() * ignoringLines.length)];
+
+      const fallbackLabel = type === 'petrik' ? 'Петрик!' : 'Капусточка!';
+      showSpeech(fallbackLabel, bunnyMsg);
+      playSingleClip(type, (lbl) => showSpeech(lbl, bunnyMsg));
+
+      popText(`+${gain}`, type === 'petrik' ? 18 : 44, 44);
+      maybeGoldCabbage();
+      saveState();
+      render();
+    }
+
+    function tapCabbage() {
+      if (!ensurePlayerName()) return;
+      if (!goldMode) return;
+      goldMode = false;
+      clearTimeout(goldTimer);
+      hapticNotify('success');
+
+      const bonus = Math.max(4, Math.round(getPower() * 3));
+      state.leaves += bonus;
+      if (!state.reached) {
+        state.progress = Math.min(state.goal, state.progress + bonus);
+        if (state.progress >= state.goal) state.reached = true;
+      }
+
+      showSpeech('Капусточка!', 'хрум-хрум!');
+      playSingleClip('kapustochka', (lbl) => showSpeech(lbl, 'хрум-хрум!'));
+      popText(`+${bonus} 🌟`, 44, 34);
+      saveState();
+      render();
+    }
+
+    function feedBunny() {
+      if (!ensurePlayerName()) return;
+      if (!state.reached) return;
+      hapticNotify('success');
+      state.eaten += 1;
+      state.totalEaten = (state.totalEaten || 0) + 1;
+      state.bestEaten = Math.max(state.bestEaten || 0, state.eaten);
+      state.bonusPower += 1;
+      state.round += 1;
+      state.goal = Math.round(30 * Math.pow(1.38, state.round - 1));
+      state.progress = 0;
+      state.reached = false;
+      saveState();
+      render();
+    }
+
+    function buyUpg(type) {
+      if (!ensurePlayerName()) return;
+      const cost = getCost(type);
+      if (state.leaves < cost) return;
+      cancelReset();
+      hapticImpact('medium');
+      state.leaves -= cost;
+      if (type === 'loud') state.loudLvl += 1;
+      if (type === 'lure') state.lureLvl += 1;
+      saveState();
+      render();
+    }
+
+    function setResetUi(armed) {
+      resetArmed = armed;
+      const btn = document.getElementById('resetBtn');
+      const cancelBtn = document.getElementById('cancelResetBtn');
+      if (armed) {
+        btn.textContent = 'Точно сбросить?';
+        btn.classList.add('confirm-armed');
+        cancelBtn.style.display = 'inline-block';
+      } else {
+        btn.textContent = 'Сбросить';
+        btn.classList.remove('confirm-armed');
+        cancelBtn.style.display = 'none';
+      }
+    }
+
+    function cancelReset() {
+      clearTimeout(resetDisarmTimer);
+      if (resetArmed) setResetUi(false);
+    }
+
+    function handleResetClick() {
+      if (!ensurePlayerName()) return;
+      if (!resetArmed) {
+        hapticSelect();
+        setResetUi(true);
+        resetDisarmTimer = setTimeout(() => setResetUi(false), 4500);
+        return;
+      }
+
+      clearTimeout(resetDisarmTimer);
+      setResetUi(false);
+      hapticNotify('warning');
+
+      const keepName = state.playerName;
+      const keepBestLeaves = Math.max(state.bestLeaves || 0, state.leaves || 0);
+      const keepTotalEaten = Math.max(state.totalEaten || 0, state.eaten || 0);
+      const keepBestEaten = Math.max(state.bestEaten || 0, state.eaten || 0);
+
+      state = {
+        ...DEFAULT_STATE,
+        playerName: keepName,
+        bestLeaves: keepBestLeaves,
+        totalEaten: keepTotalEaten,
+        bestEaten: keepBestEaten
+      };
+      goldMode = false;
+      saveState();
+      render();
+    }
+
+    setInterval(() => {
+      if (Date.now() - state.lastTap > 1400 && state.streak > 1) {
+        state.streak = Math.max(1, Number((state.streak - 0.2).toFixed(1)));
+        saveState();
+        render();
+      }
+    }, 400);
+
+    function renderLeaderboard() {
+      const list = document.getElementById('leaderList');
+      if (!list) return;
+
+      if (!leaderboard.length) {
+        list.innerHTML = '<div class="board-note">Пока записей нет — сыграй пару кликов, чтобы зафиксировать рекорд.</div>';
+        return;
+      }
+
+      list.innerHTML = leaderboard.map((row, idx) => {
+        const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}`;
+        return `
+          <div class="leader-row ${row.isMe ? 'is-me' : ''}">
+            <div class="leader-left">
+              <div class="leader-rank">${medal}</div>
+              <div class="leader-name-wrap">
+                <div class="leader-name">${escapeHtml(row.name)}${row.isMe ? ' (ты)' : ''}</div>
+                <div class="leader-sub">Заход #${row.round || 1} · Кочанов: ${row.totalEaten || 0}</div>
+              </div>
+            </div>
+            <div class="leader-score">
+              <strong>${row.bestLeaves || 0}</strong>
+              <span>рекорд листьев</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function render() {
+      syncRecords();
+      updateLeaderboard();
+
+      const chip = document.getElementById('playerChip');
+      chip.textContent = state.playerName ? `👤 ${state.playerName}` : '👤 Ввести имя';
+
+      const pct = Math.min(100, Math.round((state.progress / state.goal) * 100));
+
+      document.getElementById('roundChip').textContent = `Заход #${state.round}`;
+      document.getElementById('leavesVal').textContent = state.leaves;
+      document.getElementById('streakVal').textContent = `x${state.streak.toFixed(1)}`;
+      document.getElementById('powerVal').textContent = `+${getPower()}`;
+      document.getElementById('eatenVal').textContent = state.eaten;
+
+      document.getElementById('bestLeavesVal').textContent = state.bestLeaves;
+      document.getElementById('totalEatenVal').textContent = state.totalEaten;
+      document.getElementById('bestEatenVal').textContent = state.bestEaten;
+
+      document.getElementById('goalLabel').textContent = `До подхода зайца: ${state.progress} / ${state.goal}`;
+      document.getElementById('goalFill').style.width = `${pct}%`;
+
+      const roam = document.getElementById('bunnyRoam');
+      const hopInner = document.getElementById('bunnyHopInner');
+      const statusEl = document.getElementById('statusLabel');
+      const eatBox = document.getElementById('eatBox');
+
+      if (state.reached) {
+        roam.classList.add('locked-on');
+        roam.style.left = '53%';
+        roam.style.transform = 'scaleX(-1)';
+        hopInner.classList.add('eating');
+        statusEl.textContent = '😋 Уже у капусты!';
+        eatBox.classList.add('show');
+      } else {
+        roam.classList.remove('locked-on');
+        roam.style.left = '';
+        roam.style.transform = '';
+        hopInner.classList.remove('eating');
+        eatBox.classList.remove('show');
+        statusEl.textContent = pct < 50 ? '🐇 Скачет сам по себе' : '👀 Поглядывает на грядку';
+      }
+
+      const btnKap = document.getElementById('btnKap');
+      const kapHint = document.getElementById('kapHint');
+      if (state.kapLeft > 0) {
+        btnKap.disabled = false;
+        kapHint.textContent = `x2 к шкале (осталось: ${state.kapLeft})`;
+      } else {
+        btnKap.disabled = true;
+        kapHint.textContent = `Заряд: ${state.kapCharge}/${KAP_NEED}`;
+      }
+
+      const cab = document.getElementById('cabbageSpot');
+      cab.classList.toggle('gold', goldMode);
+
+      const cLoud = getCost('loud');
+      const cLure = getCost('lure');
+      document.getElementById('costLoud').textContent = `${cLoud} листьев (ур.${state.loudLvl})`;
+      document.getElementById('costLure').textContent = `${cLure} листьев (ур.${state.lureLvl})`;
+      document.getElementById('upgLoud').disabled = state.leaves < cLoud;
+      document.getElementById('upgLure').disabled = state.leaves < cLure;
+
+      if (currentPage === 'board') {
+        renderLeaderboard();
+      }
+    }
+
+    render();
+    if (!(state.playerName || '').trim()) {
+      openNameGate();
+    }
+  </script>
+</body>
+</html>
