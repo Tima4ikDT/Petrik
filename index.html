@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Петрик, капусточка! — Кликер</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg-color: var(--tg-theme-bg-color, #f2f7ee);
+      --text-color: var(--tg-theme-text-color, #1a241a);
+      --hint-color: var(--tg-theme-hint-color, #647564);
+      --button-color: var(--tg-theme-button-color, #4caf50);
+      --button-text: var(--tg-theme-button-text-color, #ffffff);
+      --secondary-bg: var(--tg-theme-secondary-bg-color, #e3ede0);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 14px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .top-panel {
+      width: 100%;
+      max-width: 420px;
+    }
+
+    .title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 800;
+    }
+
+    .round-badge {
+      background: var(--secondary-bg);
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .metric-card {
+      background: var(--secondary-bg);
+      border-radius: 14px;
+      padding: 9px 10px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+    }
+
+    .metric-label {
+      font-size: 11px;
+      color: var(--hint-color);
+    }
+
+    .metric-val {
+      font-size: 17px;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+
+    .progress-box {
+      background: var(--secondary-bg);
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-top: 8px;
+    }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 12px;
+      background: rgba(0, 0, 0, 0.09);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #66bb6a 0%, #ffa726 100%);
+      border-radius: 999px;
+      transition: width 0.22s ease;
+    }
+
+    /* Сцена */
+    .stage {
+      position: relative;
+      width: 100%;
+      max-width: 400px;
+      height: 235px;
+      background: linear-gradient(180deg, #d8f1ff 0%, #e9f8e4 74%, #c5e1a5 74%, #9ccc65 100%);
+      border-radius: 24px;
+      overflow: hidden;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.08);
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      padding: 0 24px 22px;
+    }
+
+    .boy, .rabbit {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .boy.talking {
+      animation: boyLean 0.32s ease;
+    }
+
+    @keyframes boyLean {
+      0% { transform: translateX(0) rotate(0deg); }
+      45% { transform: translateX(10px) rotate(4deg) scale(1.04); }
+      100% { transform: translateX(0) rotate(0deg); }
+    }
+
+    .rabbit.hopping {
+      animation: rabbitHop 0.28s ease;
+    }
+
+    @keyframes rabbitHop {
+      0% { translate: 0 0; }
+      50% { translate: 0 -10px; }
+      100% { translate: 0 0; }
+    }
+
+    .rabbit.eating {
+      animation: rabbitChomp 0.35s ease infinite;
+    }
+
+    @keyframes rabbitChomp {
+      0%, 100% { scale: 1 1; }
+      50% { scale: 1.07 0.94; }
+    }
+
+    .speech-bubble {
+      position: absolute;
+      top: -40px;
+      left: 6px;
+      background: #ffffff;
+      color: #111;
+      padding: 5px 11px;
+      border-radius: 14px;
+      font-weight: 800;
+      font-size: 13px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+      opacity: 0;
+      transform: translateY(6px) scale(0.9);
+      transition: all 0.2s ease;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    .speech-bubble.show {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .cabbage-pile {
+      position: absolute;
+      left: 48%;
+      bottom: 20px;
+      transform: translateX(-50%);
+      font-size: 28px;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+      pointer-events: none;
+    }
+
+    .cabbage-pile.lured {
+      transform: translateX(-50%) scale(1.22);
+    }
+
+    .rabbit-aura {
+      position: absolute;
+      top: -28px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #2e3b2e;
+      background: rgba(255, 255, 255, 0.9);
+      padding: 3px 8px;
+      border-radius: 10px;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    .rabbit-aura.show {
+      opacity: 1;
+    }
+
+    .float-popup {
+      position: absolute;
+      font-size: 14px;
+      font-weight: 900;
+      color: #1b5e20;
+      text-shadow: 0 1px 4px rgba(255, 255, 255, 0.95);
+      pointer-events: none;
+      animation: floatUp 0.75s ease-out forwards;
+    }
+
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translateY(0) scale(0.95); }
+      100% { opacity: 0; transform: translateY(-42px) scale(1.1); }
+    }
+
+    /* Кнопки кликера */
+    .controls {
+      width: 100%;
+      max-width: 420px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn-action {
+      border: none;
+      border-radius: 18px;
+      padding: 15px 10px;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      color: var(--button-text);
+      background: var(--button-color);
+      box-shadow: 0 4px 12px rgba(76, 175, 80, 0.3);
+      transition: transform 0.08s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .btn-action.secondary {
+      background: #fb8c00;
+      box-shadow: 0 4px 12px rgba(251, 140, 0, 0.3);
+    }
+
+    .btn-action:active {
+      transform: scale(0.95);
+    }
+
+    .btn-sub {
+      font-size: 11px;
+      font-weight: 600;
+      opacity: 0.92;
+    }
+
+    /* Улучшения и награда */
+    .upgrades-panel {
+      width: 100%;
+      max-width: 420px;
+      background: var(--secondary-bg);
+      border-radius: 16px;
+      padding: 10px 12px;
+    }
+
+    .upgrades-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--hint-color);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .upgrades-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .upgrade-btn {
+      background: var(--bg-color);
+      color: var(--text-color);
+      border: 1px solid rgba(0, 0, 0, 0.1);
+      border-radius: 12px;
+      padding: 8px 10px;
+      text-align: left;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .upgrade-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .upgrade-cost {
+      font-size: 11px;
+      color: #2e7d32;
+      font-weight: 800;
+    }
+
+    .feast-banner {
+      display: none;
+      width: 100%;
+      max-width: 420px;
+      background: #fff8e1;
+      border: 2px solid #ffb300;
+      color: #3e2723;
+      border-radius: 16px;
+      padding: 12px;
+      text-align: center;
+      box-shadow: 0 6px 18px rgba(255, 179, 0, 0.25);
+    }
+
+    .feast-banner.active {
+      display: block;
+    }
+
+    .feast-btn {
+      margin-top: 8px;
+      border: none;
+      border-radius: 12px;
+      padding: 9px 14px;
+      background: #43a047;
+      color: #fff;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .reset-link {
+      background: none;
+      border: none;
+      color: var(--hint-color);
+      font-size: 11px;
+      text-decoration: underline;
+      cursor: pointer;
+      padding: 2px 6px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="top-panel">
+    <div class="title-row">
+      <h1>🥬 Петрик и капусточка</h1>
+      <div class="round-badge" id="roundBadge">Заход #1</div>
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric-card">
+        <div class="metric-label">Листья капусты</div>
+        <div class="metric-val" id="leavesVal">0</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Сила клика</div>
+        <div class="metric-val" id="powerVal">+1</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Съедено кочанов</div>
+        <div class="metric-val" id="feastsVal">0</div>
+      </div>
+    </div>
+
+    <div class="progress-box">
+      <div class="progress-header">
+        <span id="goalText">До подхода Петрика: 0 / 25</span>
+        <span id="moodText">🗿 Игнорит</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="stage" id="stage">
+    <div class="boy" id="boy">
+      <div class="speech-bubble" id="bubble">Петрик!</div>
+      <svg width="82" height="116" viewBox="0 0 86 120">
+        <circle cx="43" cy="28" r="20" fill="#ffd1a9"/>
+        <path d="M23 26 C23 10, 63 10, 63 26 C55 18, 31 18, 23 26 Z" fill="#5d4037"/>
+        <circle cx="36" cy="28" r="2.5" fill="#222"/>
+        <circle cx="50" cy="28" r="2.5" fill="#222"/>
+        <path d="M38 37 Q43 41 48 37" stroke="#222" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <rect x="25" y="48" width="36" height="44" rx="12" fill="#42a5f5"/>
+        <rect x="29" y="92" width="11" height="24" rx="5" fill="#37474f"/>
+        <rect x="46" y="92" width="11" height="24" rx="5" fill="#37474f"/>
+      </svg>
+    </div>
+
+    <div class="cabbage-pile" id="cabbagePile">🥬</div>
+
+    <div class="rabbit" id="rabbit">
+      <div class="rabbit-aura" id="rabbitAura">...не подойду...</div>
+      <svg width="78" height="98" viewBox="0 0 80 100">
+        <ellipse cx="32" cy="22" rx="6" ry="18" fill="#ffffff" stroke="#cfd8dc" stroke-width="2"/>
+        <ellipse cx="48" cy="22" rx="6" ry="18" fill="#ffffff" stroke="#cfd8dc" stroke-width="2"/>
+        <ellipse cx="32" cy="23" rx="3" ry="12" fill="#ffcdd2"/>
+        <ellipse cx="48" cy="23" rx="3" ry="12" fill="#ffcdd2"/>
+        <ellipse cx="40" cy="72" rx="22" ry="22" fill="#ffffff" stroke="#cfd8dc" stroke-width="2"/>
+        <circle cx="40" cy="48" r="17" fill="#ffffff" stroke="#cfd8dc" stroke-width="2"/>
+        <line x1="31" y1="45" x2="36" y2="45" stroke="#222" stroke-width="2.5" stroke-linecap="round"/>
+        <line x1="44" y1="45" x2="49" y2="45" stroke="#222" stroke-width="2.5" stroke-linecap="round"/>
+        <polygon points="38,51 42,51 40,54" fill="#f48fb1"/>
+      </svg>
+    </div>
+  </div>
+
+  <div class="feast-banner" id="feastBanner">
+    <div style="font-weight: 800; font-size: 15px;">🎉 Петрик подошёл к капусте!</div>
+    <div style="font-size: 12px; margin-top: 3px;">Угости зайца, чтобы закрыть заход и получить бонус к силе клика.</div>
+    <button class="feast-btn" onclick="claimFeast()">😋 Накормить Петрика (+1 к клику)</button>
+  </div>
+
+  <div class="controls">
+    <button class="btn-action" id="btnPetrik" onclick="handleClick('petrik')">
+      <span>🗣️ Петрик!</span>
+      <span class="btn-sub">Позвать (+лист)</span>
+    </button>
+    <button class="btn-action secondary" id="btnKapustochka" onclick="handleClick('kapustochka')">
+      <span>🥬 Капусточка!</span>
+      <span class="btn-sub">Приманить (x2 к шкале)</span>
+    </button>
+  </div>
+
+  <div class="upgrades-panel">
+    <div class="upgrades-title">
+      <span>⚡ Прокачка приманки</span>
+      <button class="reset-link" onclick="resetProgress()">Сброс</button>
+    </div>
+    <div class="upgrades-row">
+      <button class="upgrade-btn" id="upgVoice" onclick="buyUpgrade('voice')">
+        <span>📣 Громкий зов</span>
+        <span class="upgrade-cost" id="costVoice">15 листьев</span>
+      </button>
+      <button class="upgrade-btn" id="upgLeaf" onclick="buyUpgrade('leaf')">
+        <span>🥗 Сочный лист</span>
+        <span class="upgrade-cost" id="costLeaf">30 листьев</span>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    const DEFAULT_STATE = {
+      round: 1,
+      leaves: 0,
+      goal: 25,
+      progress: 0,
+      bonusPower: 0,
+      voiceLvl: 0,
+      leafLvl: 0,
+      feasts: 0,
+      reached: false
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('petrik_clicker_v1'));
+        return saved ? { ...DEFAULT_STATE, ...saved } : { ...DEFAULT_STATE };
+      } catch {
+        return { ...DEFAULT_STATE };
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem('petrik_clicker_v1', JSON.stringify(state));
+    }
+
+    function getClickPower() {
+      return 1 + state.bonusPower + state.voiceLvl + state.leafLvl * 2;
+    }
+
+    function getUpgradeCost(type) {
+      if (type === 'voice') return Math.round(15 * Math.pow(1.65, state.voiceLvl));
+      return Math.round(30 * Math.pow(1.7, state.leafLvl));
+    }
+
+    const files = {
+      petrik: 'petrik.mp3',
+      kapustochka: 'kapustochka.mp3'
+    };
+
+    function playSound(type) {
+      const audio = new Audio(files[type]);
+      audio.play().catch(() => {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(type === 'petrik' ? 'Петрик!' : 'Капусточка!');
+          utter.lang = 'ru-RU';
+          utter.pitch = 1.25;
+          utter.rate = 1.05;
+          window.speechSynthesis.speak(utter);
+        }
+      });
+    }
+
+    function spawnPopup(text, xPercent, yPercent) {
+      const stage = document.getElementById('stage');
+      const el = document.createElement('div');
+      el.className = 'float-popup';
+      el.textContent = text;
+      el.style.left = xPercent + '%';
+      el.style.top = yPercent + '%';
+      stage.appendChild(el);
+      setTimeout(() => el.remove(), 760);
+    }
+
+    let bubbleTimer;
+    let auraTimer;
+
+    function handleClick(type) {
+      if (tg && tg.HapticFeedback) {
+        tg.HapticFeedback.impactOccurred(type === 'kapustochka' ? 'medium' : 'light');
+      }
+
+      const power = getClickPower();
+      const multiplier = type === 'kapustochka' ? 2 : 1;
+      const gain = power * multiplier;
+
+      state.leaves += gain;
+      if (!state.reached) {
+        state.progress = Math.min(state.goal, state.progress + gain);
+        if (state.progress >= state.goal) {
+          state.reached = true;
+          if (tg && tg.HapticFeedback) {
+            tg.HapticFeedback.notificationOccurred('success');
+          }
+        }
+      }
+
+      const boy = document.getElementById('boy');
+      const bubble = document.getElementById('bubble');
+      const rabbit = document.getElementById('rabbit');
+      const aura = document.getElementById('rabbitAura');
+      const pile = document.getElementById('cabbagePile');
+
+      boy.classList.remove('talking');
+      void boy.offsetWidth;
+      boy.classList.add('talking');
+
+      bubble.textContent = type === 'petrik' ? 'Петрик!' : 'Капусточка!';
+      bubble.classList.add('show');
+      clearTimeout(bubbleTimer);
+      bubbleTimer = setTimeout(() => bubble.classList.remove('show'), 950);
+
+      pile.classList.toggle('lured', type === 'kapustochka');
+
+      rabbit.classList.remove('hopping');
+      void rabbit.offsetWidth;
+      rabbit.classList.add('hopping');
+
+      if (state.reached) {
+        aura.textContent = 'Ням-ням! Иду!';
+      } else if (type === 'kapustochka') {
+        aura.textContent = 'Хруст уловил...';
+      } else {
+        aura.textContent = '...игнор...';
+      }
+      aura.classList.add('show');
+      clearTimeout(auraTimer);
+      auraTimer = setTimeout(() => aura.classList.remove('show'), 900);
+
+      spawnPopup(`+${gain} 🥬`, type === 'petrik' ? 22 : 46, 48);
+      playSound(type);
+      saveState();
+      render();
+    }
+
+    function buyUpgrade(type) {
+      const cost = getUpgradeCost(type);
+      if (state.leaves < cost) return;
+      state.leaves -= cost;
+      if (type === 'voice') state.voiceLvl++;
+      if (type === 'leaf') state.leafLvl++;
+      saveState();
+      render();
+    }
+
+    function claimFeast() {
+      if (!state.reached) return;
+      state.feasts++;
+      state.bonusPower++;
+      state.round++;
+      state.goal = Math.round(25 * Math.pow(1.35, state.round - 1));
+      state.progress = 0;
+      state.reached = false;
+      saveState();
+      render();
+    }
+
+    function resetProgress() {
+      state = { ...DEFAULT_STATE };
+      saveState();
+      render();
+    }
+
+    function render() {
+      const power = getClickPower();
+      const pct = Math.min(100, Math.round((state.progress / state.goal) * 100));
+
+      document.getElementById('roundBadge').textContent = `Заход #${state.round}`;
+      document.getElementById('leavesVal').textContent = state.leaves;
+      document.getElementById('powerVal').textContent = `+${power}`;
+      document.getElementById('feastsVal').textContent = state.feasts;
+      document.getElementById('goalText').textContent = `До подхода Петрика: ${state.progress} / ${state.goal}`;
+      document.getElementById('progressFill').style.width = `${pct}%`;
+
+      const rabbit = document.getElementById('rabbit');
+      const banner = document.getElementById('feastBanner');
+      const moodText = document.getElementById('moodText');
+
+      // Движение кролика от правого края к центру/капусте по мере заполнения шкалы
+      const travelPx = Math.round((pct / 100) * 105);
+      rabbit.style.transform = `translateX(-${travelPx}px)`;
+
+      if (state.reached) {
+        moodText.textContent = '😋 У капусты!';
+        rabbit.classList.add('eating');
+        banner.classList.add('active');
+      } else {
+        rabbit.classList.remove('eating');
+        banner.classList.remove('active');
+        if (pct < 30) moodText.textContent = '🗿 Игнорит';
+        else if (pct < 70) moodText.textContent = '👀 Принюхался';
+        else moodText.textContent = '🐾 Уже близко';
+      }
+
+      const voiceCost = getUpgradeCost('voice');
+      const leafCost = getUpgradeCost('leaf');
+      const btnVoice = document.getElementById('upgVoice');
+      const btnLeaf = document.getElementById('upgLeaf');
+
+      document.getElementById('costVoice').textContent = `${voiceCost} листьев (ур. ${state.voiceLvl})`;
+      document.getElementById('costLeaf').textContent = `${leafCost} листьев (ур. ${state.leafLvl})`;
+      btnVoice.disabled = state.leaves < voiceCost;
+      btnLeaf.disabled = state.leaves < leafCost;
+    }
+
+    render();
+  </script>
+</body>
+</html>
