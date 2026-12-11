@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ПЕТРИК // КАПУСТОЧКА ARCADE</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg-dark: #0e1117;
+      --bg-card: #161b26;
+      --bg-card-2: #1f2737;
+      --neon-green: #2ee66b;
+      --neon-orange: #ff9f1c;
+      --neon-red: #ff3b5c;
+      --neon-cyan: #29d3ff;
+      --text-main: #f4f7fb;
+      --text-dim: #8c96ab;
+      --border-arcade: rgba(255, 255, 255, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 10px 12px 14px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: radial-gradient(circle at top, #182032 0%, var(--bg-dark) 68%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      overflow-x: hidden;
+    }
+
+    .hud-top {
+      width: 100%;
+      max-width: 430px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .brand-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .logo-title {
+      font-size: 17px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      text-shadow: 0 2px 0 #000;
+    }
+
+    .logo-pill {
+      background: var(--neon-orange);
+      color: #111;
+      font-size: 10px;
+      font-weight: 900;
+      padding: 2px 7px;
+      border-radius: 6px;
+      text-transform: uppercase;
+    }
+
+    .stage-pill {
+      background: var(--bg-card-2);
+      border: 2px solid var(--border-arcade);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--neon-cyan);
+      box-shadow: 0 3px 0 #080a0f;
+    }
+
+    .stats-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .stat-box {
+      background: var(--bg-card);
+      border: 2px solid var(--border-arcade);
+      border-bottom-width: 4px;
+      border-radius: 12px;
+      padding: 6px 8px;
+      text-align: center;
+    }
+
+    .stat-k {
+      font-size: 10px;
+      color: var(--text-dim);
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .stat-v {
+      font-size: 15px;
+      font-weight: 900;
+      margin-top: 1px;
+      color: #fff;
+    }
+
+    .stat-v.green { color: var(--neon-green); }
+    .stat-v.orange { color: var(--neon-orange); }
+    .stat-v.red { color: var(--neon-red); }
+
+    .bars-wrap {
+      background: var(--bg-card);
+      border: 2px solid var(--border-arcade);
+      border-radius: 14px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .bar-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .track {
+      width: 100%;
+      height: 11px;
+      background: #0b0e14;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.08);
+      margin-top: 3px;
+    }
+
+    .fill-lure {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #1db954 0%, #2ee66b 55%, #ffe66d 100%);
+      border-radius: 999px;
+      transition: width 0.16s ease;
+    }
+
+    .fill-patience {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #ff3b5c 0%, #ff9f1c 55%, #2ee66b 100%);
+      border-radius: 999px;
+      transition: width 0.18s linear;
+    }
+
+    /* Аркадная сцена */
+    .arena {
+      position: relative;
+      width: 100%;
+      max-width: 430px;
+      height: 225px;
+      border-radius: 22px;
+      overflow: hidden;
+      border: 3px solid #2b354b;
+      box-shadow: 0 8px 0 #07090e, 0 14px 28px rgba(0, 0, 0, 0.45);
+      background: linear-gradient(180deg, #192642 0%, #29436b 56%, #2c5e3b 56%, #1f472b 100%);
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      padding: 0 16px 18px;
+    }
+
+    .arena.shake {
+      animation: arenaShake 0.24s ease;
+    }
+
+    @keyframes arenaShake {
+      0%, 100% { transform: translate(0, 0); }
+      25% { transform: translate(-4px, 2px); }
+      50% { transform: translate(4px, -2px); }
+      75% { transform: translate(-3px, -1px); }
+    }
+
+    /* Декоративные аркадные полосы фона */
+    .arena-grid {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px);
+      background-size: 24px 24px;
+      pointer-events: none;
+    }
+
+    .character-wrap {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .boy-yell {
+      animation: boyShout 0.25s ease;
+    }
+
+    @keyframes boyShout {
+      0% { transform: translateX(0) rotate(0deg); }
+      45% { transform: translateX(8px) rotate(5deg) scale(1.05); }
+      100% { transform: translateX(0) rotate(0deg); }
+    }
+
+    .rabbit-hop {
+      animation: rabbitBounce 0.25s ease;
+    }
+
+    @keyframes rabbitBounce {
+      0% { translate: 0 0; }
+      50% { translate: 0 -12px; }
+      100% { translate: 0 0; }
+    }
+
+    .rabbit-feast {
+      animation: rabbitNom 0.32s ease infinite;
+    }
+
+    @keyframes rabbitNom {
+      0%, 100% { scale: 1 1; }
+      50% { scale: 1.09 0.92; }
+    }
+
+    .bubble {
+      position: absolute;
+      top: -36px;
+      left: 0;
+      background: #fff;
+      color: #111;
+      border: 2px solid #111;
+      border-radius: 12px;
+      padding: 3px 9px;
+      font-size: 12px;
+      font-weight: 900;
+      white-space: nowrap;
+      opacity: 0;
+      transform: translateY(6px) scale(0.88);
+      transition: all 0.16s ease;
+      box-shadow: 0 3px 0 #111;
+      pointer-events: none;
+    }
+
+    .bubble.show {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .cabbage-target {
+      position: absolute;
+      left: 48%;
+      bottom: 16px;
+      transform: translateX(-50%);
+      z-index: 2;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: transform 0.18s ease;
+    }
+
+    .cabbage-target.golden {
+      filter: drop-shadow(0 0 12px rgba(255, 221, 51, 0.95));
+      animation: goldenPulse 0.7s ease infinite alternate;
+    }
+
+    @keyframes goldenPulse {
+      from { transform: translateX(-50%) scale(1.06) rotate(-4deg); }
+      to { transform: translateX(-50%) scale(1.2) rotate(4deg); }
+    }
+
+    .golden-tag {
+      background: #ffd54f;
+      color: #111;
+      border: 2px solid #111;
+      border-radius: 8px;
+      padding: 1px 6px;
+      font-size: 10px;
+      font-weight: 900;
+      margin-bottom: 2px;
+      box-shadow: 0 2px 0 #111;
+    }
+
+    .pop-text {
+      position: absolute;
+      z-index: 5;
+      font-size: 14px;
+      font-weight: 900;
+      color: #fff;
+      text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
+      pointer-events: none;
+      animation: popRise 0.72s ease-out forwards;
+    }
+
+    @keyframes popRise {
+      0% { opacity: 1; transform: translateY(0) scale(0.92); }
+      100% { opacity: 0; transform: translateY(-42px) scale(1.12); }
+    }
+
+    /* Баннер подхода Петрика */
+    .catch-banner {
+      display: none;
+      width: 100%;
+      max-width: 430px;
+      background: linear-gradient(135deg, #2b1f05 0%, #442f06 100%);
+      border: 2px solid var(--neon-orange);
+      border-bottom-width: 4px;
+      border-radius: 16px;
+      padding: 10px 12px;
+      text-align: center;
+    }
+
+    .catch-banner.active {
+      display: block;
+    }
+
+    .catch-btn {
+      margin-top: 7px;
+      border: 2px solid #111;
+      border-bottom-width: 4px;
+      border-radius: 12px;
+      padding: 9px 14px;
+      background: var(--neon-green);
+      color: #0b140d;
+      font-size: 13px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .catch-btn:active {
+      transform: translateY(2px);
+      border-bottom-width: 2px;
+    }
+
+    /* Главные кнопки */
+    .main-buttons {
+      width: 100%;
+      max-width: 430px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+
+    .arc-btn {
+      border: 2px solid #090c12;
+      border-bottom-width: 5px;
+      border-radius: 16px;
+      padding: 13px 10px;
+      font-size: 15px;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      transition: transform 0.06s ease, opacity 0.15s ease;
+    }
+
+    .arc-btn.petrik-btn {
+      background: var(--neon-green);
+      color: #0b150e;
+    }
+
+    .arc-btn.kap-btn {
+      background: var(--neon-orange);
+      color: #170e02;
+    }
+
+    .arc-btn:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+      filter: grayscale(0.45);
+    }
+
+    .arc-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      border-bottom-width: 3px;
+    }
+
+    .arc-sub {
+      font-size: 11px;
+      font-weight: 800;
+      opacity: 0.9;
+    }
+
+    /* Улучшения */
+    .shop-card {
+      width: 100%;
+      max-width: 430px;
+      background: var(--bg-card);
+      border: 2px solid var(--border-arcade);
+      border-radius: 16px;
+      padding: 9px 10px;
+    }
+
+    .shop-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--text-dim);
+      margin-bottom: 7px;
+      text-transform: uppercase;
+    }
+
+    .shop-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+
+    .upg-card {
+      background: var(--bg-card-2);
+      color: var(--text-main);
+      border: 2px solid rgba(255,255,255,0.09);
+      border-bottom-width: 3px;
+      border-radius: 12px;
+      padding: 7px 8px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .upg-card:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .upg-name {
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .upg-price {
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--neon-green);
+    }
+
+    .btn-reset {
+      background: none;
+      border: none;
+      color: var(--text-dim);
+      font-size: 11px;
+      font-weight: 700;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="hud-top">
+    <div class="brand-bar">
+      <div class="logo-title">
+        <span>ПЕТРИК // КАПУСТОЧКА</span>
+        <span class="logo-pill">ARCADE</span>
+      </div>
+      <div class="stage-pill" id="stagePill">УРОВЕНЬ 1</div>
+    </div>
+
+    <div class="stats-strip">
+      <div class="stat-box">
+        <div class="stat-k">Листья</div>
+        <div class="stat-v green" id="leavesStat">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-k">Комбо</div>
+        <div class="stat-v orange" id="comboStat">x1.0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-k">Сила</div>
+        <div class="stat-v" id="powerStat">+1</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-k">Кочанов</div>
+        <div class="stat-v red" id="feastsStat">0</div>
+      </div>
+    </div>
+
+    <div class="bars-wrap">
+      <div>
+        <div class="bar-row">
+          <span id="lureLabel">ПРИМАНКА: 0 / 35</span>
+          <span id="rabbitMood">🗿 ИГНОР</span>
+        </div>
+        <div class="track">
+          <div class="fill-lure" id="lureFill"></div>
+        </div>
+      </div>
+      <div>
+        <div class="bar-row">
+          <span>ТЕРПЕНИЕ ПЕТРИКА (НЕ ДАЙ УПАСТЬ)</span>
+          <span id="patiencePct">100%</span>
+        </div>
+        <div class="track">
+          <div class="fill-patience" id="patienceFill"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="arena" id="arena">
+    <div class="arena-grid"></div>
+
+    <!-- Детализированный мальчик с бейсболкой и рюкзаком -->
+    <div class="character-wrap" id="boyWrap">
+      <div class="bubble" id="boyBubble">ПЕТРИК!</div>
+      <svg width="88" height="122" viewBox="0 0 96 130">
+        <!-- Тень -->
+        <ellipse cx="48" cy="123" rx="26" ry="5" fill="rgba(0,0,0,0.35)"/>
+        <!-- Рюкзак сзади -->
+        <rect x="16" y="56" width="16" height="36" rx="7" fill="#d84315" stroke="#141821" stroke-width="2.5"/>
+        <!-- Ноги + кроссовки -->
+        <rect x="34" y="92" width="12" height="24" rx="5" fill="#263238" stroke="#141821" stroke-width="2.5"/>
+        <rect x="52" y="92" width="12" height="24" rx="5" fill="#263238" stroke="#141821" stroke-width="2.5"/>
+        <ellipse cx="39" cy="117" rx="10" ry="5" fill="#ff3b5c" stroke="#141821" stroke-width="2.2"/>
+        <ellipse cx="58" cy="117" rx="10" ry="5" fill="#ff3b5c" stroke="#141821" stroke-width="2.2"/>
+        <!-- Худи / торс -->
+        <rect x="29" y="53" width="38" height="42" rx="12" fill="#2979ff" stroke="#141821" stroke-width="2.5"/>
+        <path d="M40 53 L48 66 L56 53" fill="none" stroke="#82b1ff" stroke-width="2.5" stroke-linecap="round"/>
+        <!-- Рука тянет лист -->
+        <path d="M65 62 L82 68" stroke="#ffcc99" stroke-width="8" stroke-linecap="round"/>
+        <path d="M65 62 L82 68" stroke="#141821" stroke-width="2.5" stroke-linecap="round" opacity="0.25"/>
+        <!-- Голова -->
+        <circle cx="48" cy="33" r="20" fill="#ffcc99" stroke="#141821" stroke-width="2.5"/>
+        <!-- Румянец и брови -->
+        <circle cx="37" cy="38" r="3" fill="#ff8a80" opacity="0.75"/>
+        <circle cx="59" cy="38" r="3" fill="#ff8a80" opacity="0.75"/>
+        <line x1="37" y1="27" x2="44" y2="29" stroke="#141821" stroke-width="2.5" stroke-linecap="round"/>
+        <line x1="54" y1="29" x2="61" y2="27" stroke="#141821" stroke-width="2.5" stroke-linecap="round"/>
+        <!-- Глаза -->
+        <circle cx="41" cy="33" r="3.2" fill="#141821"/>
+        <circle cx="56" cy="33" r="3.2" fill="#141821"/>
+        <circle cx="42.1" cy="31.8" r="1.1" fill="#fff"/>
+        <circle cx="57.1" cy="31.8" r="1.1" fill="#fff"/>
+        <!-- Рот -->
+        <ellipse cx="49" cy="43" rx="5.5" ry="4" fill="#b71c1c" stroke="#141821" stroke-width="2"/>
+        <!-- Бейсболка -->
+        <path d="M27 25 C28 9, 68 9, 69 25 Z" fill="#ff9f1c" stroke="#141821" stroke-width="2.5"/>
+        <path d="M46 24 L79 25 C81 25, 81 29, 77 29 L46 28 Z" fill="#f57c00" stroke="#141821" stroke-width="2.2"/>
+      </svg>
+    </div>
+
+    <!-- Капуста в центре (может стать Золотой на пару секунд!) -->
+    <div class="cabbage-target" id="cabbageTarget" onclick="clickCabbage()">
+      <div class="golden-tag" id="goldenTag" style="display:none;">ЗОЛОТО x4!</div>
+      <div style="font-size: 32px; line-height: 1;">🥬</div>
+    </div>
+
+    <!-- Детализированный кролик Петрик -->
+    <div class="character-wrap" id="rabbitWrap">
+      <div class="bubble" id="rabbitBubble">...игнор...</div>
+      <svg width="86" height="110" viewBox="0 0 92 116">
+        <!-- Тень -->
+        <ellipse cx="46" cy="110" rx="25" ry="5" fill="rgba(0,0,0,0.35)"/>
+        <!-- Длинные уши с внутренней подсветкой -->
+        <g transform="rotate(-8 35 26)">
+          <ellipse cx="35" cy="24" rx="7.5" ry="22" fill="#f8fafc" stroke="#141821" stroke-width="2.5"/>
+          <ellipse cx="35" cy="25" rx="3.8" ry="15" fill="#ff9eb5"/>
+        </g>
+        <g transform="rotate(8 57 26)">
+          <ellipse cx="57" cy="24" rx="7.5" ry="22" fill="#f8fafc" stroke="#141821" stroke-width="2.5"/>
+          <ellipse cx="57" cy="25" rx="3.8" ry="15" fill="#ff9eb5"/>
+        </g>
+        <!-- Хвостик -->
+        <circle cx="71" cy="86" r="6.5" fill="#ffffff" stroke="#141821" stroke-width="2.2"/>
+        <!-- Лапы -->
+        <ellipse cx="32" cy="103" rx="10" ry="5.5" fill="#ffffff" stroke="#141821" stroke-width="2.3"/>
+        <ellipse cx="56" cy="103" rx="10" ry="5.5" fill="#ffffff" stroke="#141821" stroke-width="2.3"/>
+        <!-- Тело -->
+        <ellipse cx="46" cy="80" rx="22" ry="22" fill="#ffffff" stroke="#141821" stroke-width="2.5"/>
+        <ellipse cx="43" cy="82" rx="13" ry="15" fill="#eef2f7"/>
+        <!-- Голова -->
+        <circle cx="45" cy="53" r="19" fill="#ffffff" stroke="#141821" stroke-width="2.5"/>
+        <!-- Выразительные глаза -->
+        <circle cx="37" cy="50" r="3.4" fill="#141821"/>
+        <circle cx="52" cy="50" r="3.4" fill="#141821"/>
+        <circle cx="38.2" cy="48.8" r="1.2" fill="#fff"/>
+        <circle cx="53.2" cy="48.8" r="1.2" fill="#fff"/>
+        <!-- Носик и усы -->
+        <polygon points="42,56 48,56 45,60" fill="#ff5c8a" stroke="#141821" stroke-width="1.5"/>
+        <line x1="25" y1="54" x2="34" y2="56" stroke="#141821" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="25" y1="60" x2="34" y2="59" stroke="#141821" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="56" y1="56" x2="65" y2="54" stroke="#141821" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="56" y1="59" x2="65" y2="60" stroke="#141821" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+    </div>
+  </div>
+
+  <div class="catch-banner" id="catchBanner">
+    <div style="font-size: 14px; font-weight: 900; color: #ffe082;">🔥 ПЕТРИК ДОШЁЛ ДО КАПУСТЫ!</div>
+    <div style="font-size: 11px; color: #f4f7fb; margin-top: 2px;">Жми угощение, пока он не передумал!</div>
+    <button class="catch-btn" onclick="feedPetrik()">🥬 УГОСТИТЬ (+БОНУС К СИЛЕ)</button>
+  </div>
+
+  <div class="main-buttons">
+    <button class="arc-btn petrik-btn" id="btnPetrik" onclick="pressPetrik()">
+      <span>🗣️ ПЕТРИК!</span>
+      <span class="arc-sub" id="petrikSub">Звать + комбо</span>
+    </button>
+    <button class="arc-btn kap-btn" id="btnKap" onclick="pressKapustochka()" disabled>
+      <span>🥬 КАПУСТОЧКА!</span>
+      <span class="arc-sub" id="kapSub">Заряд 0/6</span>
+    </button>
+  </div>
+
+  <div class="shop-card">
+    <div class="shop-head">
+      <span>⚡ Аркадная прокачка</span>
+      <button class="btn-reset" onclick="resetGame()">Сброс</button>
+    </div>
+    <div class="shop-grid">
+      <button class="upg-card" id="upgMegaphone" onclick="buyUpgrade('megaphone')">
+        <span class="upg-name">📣 Мегафон</span>
+        <span class="upg-price" id="priceMegaphone">20 🥬</span>
+      </button>
+      <button class="upg-card" id="upgCrispy" onclick="buyUpgrade('crispy')">
+        <span class="upg-name">🥗 Хруст x2</span>
+        <span class="upg-price" id="priceCrispy">40 🥬</span>
+      </button>
+      <button class="upg-card" id="upgCalm" onclick="buyUpgrade('calm')">
+        <span class="upg-name">🧊 Выдержка</span>
+        <span class="upg-price" id="priceCalm">35 🥬</span>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    const KAP_NEED = 6;
+    const KAP_BURST = 2;
+
+    const DEFAULT_GAME = {
+      level: 1,
+      leaves: 0,
+      lure: 0,
+      goal: 35,
+      patience: 100,
+      combo: 1.0,
+      lastTapAt: 0,
+      bonusPower: 0,
+      feasts: 0,
+      reached: false,
+      kapCharge: 0,
+      kapLeft: 0,
+      megaphoneLvl: 0,
+      crispyLvl: 0,
+      calmLvl: 0
+    };
+
+    let game = loadGame();
+    let goldenActive = false;
+    let goldenTimer = null;
+
+    function loadGame() {
+      try {
+        const raw = JSON.parse(localStorage.getItem('petrik_arcade_v2'));
+        return raw ? { ...DEFAULT_GAME, ...raw, patience: Math.max(25, Number(raw.patience ?? 100)) } : { ...DEFAULT_GAME };
+      } catch {
+        return { ...DEFAULT_GAME };
+      }
+    }
+
+    function saveGame() {
+      localStorage.setItem('petrik_arcade_v2', JSON.stringify(game));
+    }
+
+    function getBasePower() {
+      return 1 + game.bonusPower + game.megaphoneLvl + game.crispyLvl * 2;
+    }
+
+    function getComboMultiplier() {
+      return Number(game.combo.toFixed(1));
+    }
+
+    function getUpgradeCost(key) {
+      if (key === 'megaphone') return Math.round(20 * Math.pow(1.75, game.megaphoneLvl));
+      if (key === 'crispy') return Math.round(40 * Math.pow(1.85, game.crispyLvl));
+      return Math.round(35 * Math.pow(1.75, game.calmLvl));
+    }
+
+    const soundFiles = {
+      petrik: 'petrik.mp3',
+      kapustochka: 'kapustochka.mp3'
+    };
+
+    function playSound(type) {
+      const audio = new Audio(soundFiles[type]);
+      audio.play().catch(() => {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(type === 'petrik' ? 'Петрик!' : 'Капусточка!');
+          u.lang = 'ru-RU';
+          u.pitch = 1.3;
+          u.rate = 1.1;
+          window.speechSynthesis.speak(u);
+        }
+      });
+    }
+
+    function spawnFloat(text, leftPct, topPct) {
+      const arena = document.getElementById('arena');
+      const div = document.createElement('div');
+      div.className = 'pop-text';
+      div.textContent = text;
+      div.style.left = leftPct + '%';
+      div.style.top = topPct + '%';
+      arena.appendChild(div);
+      setTimeout(() => div.remove(), 730);
+    }
+
+    let boyBubbleTimer;
+    let rabbitBubbleTimer;
+
+    function showBubbles(boyText, rabbitText) {
+      const boy = document.getElementById('boyWrap');
+      const rabbit = document.getElementById('rabbitWrap');
+      const bBubble = document.getElementById('boyBubble');
+      const rBubble = document.getElementById('rabbitBubble');
+
+      boy.classList.remove('boy-yell');
+      void boy.offsetWidth;
+      boy.classList.add('boy-yell');
+
+      rabbit.classList.remove('rabbit-hop');
+      void rabbit.offsetWidth;
+      rabbit.classList.add('rabbit-hop');
+
+      bBubble.textContent = boyText;
+      bBubble.classList.add('show');
+      clearTimeout(boyBubbleTimer);
+      boyBubbleTimer = setTimeout(() => bBubble.classList.remove('show'), 800);
+
+      rBubble.textContent = rabbitText;
+      rBubble.classList.add('show');
+      clearTimeout(rabbitBubbleTimer);
+      rabbitBubbleTimer = setTimeout(() => rBubble.classList.remove('show'), 850);
+    }
+
+    function updateCombo() {
+      const now = Date.now();
+      if (now - game.lastTapAt <= 1350) {
+        game.combo = Math.min(3.0, Number((game.combo + 0.1).toFixed(1)));
+      } else {
+        game.combo = 1.0;
+      }
+      game.lastTapAt = now;
+    }
+
+    function maybeSpawnGolden() {
+      if (goldenActive) return;
+      if (Math.random() < 0.14) {
+        goldenActive = true;
+        clearTimeout(goldenTimer);
+        goldenTimer = setTimeout(() => {
+          goldenActive = false;
+          render();
+        }, 3200);
+      }
+    }
+
+    function pressPetrik() {
+      if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+
+      updateCombo();
+      if (game.kapLeft <= 0) {
+        game.kapCharge = Math.min(KAP_NEED, game.kapCharge + 1);
+        if (game.kapCharge >= KAP_NEED) {
+          game.kapLeft = KAP_BURST;
+          game.kapCharge = 0;
+        }
+      }
+
+      const rawGain = Math.max(1, Math.round(getBasePower() * getComboMultiplier()));
+      game.leaves += rawGain;
+      game.patience = Math.min(100, game.patience + 2.2 + game.calmLvl * 0.4);
+
+      if (!game.reached) {
+        game.lure = Math.min(game.goal, game.lure + rawGain);
+        if (game.lure >= game.goal) {
+          game.reached = true;
+          if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+        }
+      }
+
+      showBubbles('ПЕТРИК!', game.reached ? 'ИДУ-ИДУ!' : '...игнор...');
+      spawnFloat(`+${rawGain}`, 18, 42);
+      maybeSpawnGolden();
+      playSound('petrik');
+      saveGame();
+      render();
+    }
+
+    function pressKapustochka() {
+      if (game.kapLeft <= 0) return;
+      if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('heavy');
+
+      updateCombo();
+      game.kapLeft = Math.max(0, game.kapLeft - 1);
+
+      const boostMult = 2.0 + game.crispyLvl * 0.25;
+      const gain = Math.max(2, Math.round(getBasePower() * getComboMultiplier() * boostMult));
+
+      game.leaves += gain;
+      game.patience = Math.min(100, game.patience + 7 + game.calmLvl * 0.8);
+
+      if (!game.reached) {
+        game.lure = Math.min(game.goal, game.lure + gain);
+        if (game.lure >= game.goal) {
+          game.reached = true;
+          if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+        }
+      }
+
+      showBubbles('КАПУСТОЧКА!', 'ХРУМ-ХРУМ!');
+      spawnFloat(`+${gain} ⚡`, 44, 38);
+      playSound('kapustochka');
+      saveGame();
+      render();
+    }
+
+    function clickCabbage() {
+      if (!goldenActive) {
+        showBubbles('ХРУСТЬ!', 'Не золото');
+        return;
+      }
+      goldenActive = false;
+      clearTimeout(goldenTimer);
+      if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+
+      const bonus = Math.max(5, Math.round(getBasePower() * 4));
+      game.leaves += bonus;
+      game.patience = Math.min(100, game.patience + 15);
+      if (!game.reached) {
+        game.lure = Math.min(game.goal, game.lure + bonus);
+        if (game.lure >= game.goal) game.reached = true;
+      }
+
+      showBubbles('ЗОЛОТО!', 'НЯМ-НЯМ!');
+      spawnFloat(`+${bonus} 🌟`, 46, 30);
+      playSound('kapustochka');
+      saveGame();
+      render();
+    }
+
+    function feedPetrik() {
+      if (!game.reached) return;
+      if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+
+      game.feasts += 1;
+      game.bonusPower += 1;
+      game.level += 1;
+      game.goal = Math.round(35 * Math.pow(1.42, game.level - 1));
+      game.lure = 0;
+      game.patience = 100;
+      game.reached = false;
+      saveGame();
+      render();
+    }
+
+    function buyUpgrade(key) {
+      const cost = getUpgradeCost(key);
+      if (game.leaves < cost) return;
+      game.leaves -= cost;
+      if (key === 'megaphone') game.megaphoneLvl += 1;
+      if (key === 'crispy') game.crispyLvl += 1;
+      if (key === 'calm') game.calmLvl += 1;
+      saveGame();
+      render();
+    }
+
+    function resetGame() {
+      game = { ...DEFAULT_GAME };
+      goldenActive = false;
+      saveGame();
+      render();
+    }
+
+    // Динамика сложности: комбо остывает, терпение падает (быстрее с ростом уровня)
+    setInterval(() => {
+      const now = Date.now();
+      if (now - game.lastTapAt > 1350 && game.combo > 1.0) {
+        game.combo = Math.max(1.0, Number((game.combo - 0.1).toFixed(1)));
+      }
+
+      if (!game.reached) {
+        const drainRate = (1.35 + (game.level - 1) * 0.35) * Math.pow(0.88, game.calmLvl);
+        game.patience = Math.max(0, Number((game.patience - drainRate).toFixed(1)));
+
+        if (game.patience <= 0) {
+          // Сброс прогресса текущего захода, если терпение кончилось
+          const penalty = Math.max(4, Math.round(game.goal * 0.25));
+          game.lure = Math.max(0, game.lure - penalty);
+          game.patience = 65;
+          game.combo = 1.0;
+
+          const arena = document.getElementById('arena');
+          arena.classList.remove('shake');
+          void arena.offsetWidth;
+          arena.classList.add('shake');
+
+          showBubbles('ЭЙ, ПЕТРИК!', 'УШЁЛ В ТЕНЬ');
+          spawnFloat(`-${penalty} 💢`, 74, 42);
+          if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('warning');
+        }
+      }
+
+      saveGame();
+      render();
+    }, 350);
+
+    function render() {
+      const pct = Math.min(100, Math.round((game.lure / game.goal) * 100));
+      const pPct = Math.max(0, Math.min(100, Math.round(game.patience)));
+
+      document.getElementById('stagePill').textContent = `УРОВЕНЬ ${game.level}`;
+      document.getElementById('leavesStat').textContent = game.leaves;
+      document.getElementById('comboStat').textContent = `x${getComboMultiplier().toFixed(1)}`;
+      document.getElementById('powerStat').textContent = `+${getBasePower()}`;
+      document.getElementById('feastsStat').textContent = game.feasts;
+
+      document.getElementById('lureLabel').textContent = `ПРИМАНКА: ${game.lure} / ${game.goal}`;
+      document.getElementById('lureFill').style.width = `${pct}%`;
+
+      document.getElementById('patiencePct').textContent = `${pPct}%`;
+      document.getElementById('patienceFill').style.width = `${pPct}%`;
+
+      const rabbitWrap = document.getElementById('rabbitWrap');
+      const moodEl = document.getElementById('rabbitMood');
+      const banner = document.getElementById('catchBanner');
+
+      const movePx = Math.round((pct / 100) * 112);
+      rabbitWrap.style.transform = `translateX(-${movePx}px)`;
+
+      if (game.reached) {
+        moodEl.textContent = '😋 У КАПУСТЫ!';
+        rabbitWrap.classList.add('rabbit-feast');
+        banner.classList.add('active');
+      } else {
+        rabbitWrap.classList.remove('rabbit-feast');
+        banner.classList.remove('active');
+        if (pct < 25) moodEl.textContent = '🗿 ИГНОР';
+        else if (pct < 65) moodEl.textContent = '👀 ПРИНЮХАЛСЯ';
+        else moodEl.textContent = '🐾 ПОЧТИ ПОДОШЁЛ';
+      }
+
+      const btnKap = document.getElementById('btnKap');
+      const kapSub = document.getElementById('kapSub');
+      if (game.kapLeft > 0) {
+        btnKap.disabled = false;
+        kapSub.textContent = `БУСТ (осталось: ${game.kapLeft})`;
+      } else {
+        btnKap.disabled = true;
+        kapSub.textContent = `Заряд ${game.kapCharge}/${KAP_NEED}`;
+      }
+
+      const cabTarget = document.getElementById('cabbageTarget');
+      const goldenTag = document.getElementById('goldenTag');
+      cabTarget.classList.toggle('golden', goldenActive);
+      goldenTag.style.display = goldenActive ? 'block' : 'none';
+
+      const cMega = getUpgradeCost('megaphone');
+      const cCrisp = getUpgradeCost('crispy');
+      const cCalm = getUpgradeCost('calm');
+
+      document.getElementById('priceMegaphone').textContent = `${cMega} 🥬 (ур.${game.megaphoneLvl})`;
+      document.getElementById('priceCrispy').textContent = `${cCrisp} 🥬 (ур.${game.crispyLvl})`;
+      document.getElementById('priceCalm').textContent = `${cCalm} 🥬 (ур.${game.calmLvl})`;
+
+      document.getElementById('upgMegaphone').disabled = game.leaves < cMega;
+      document.getElementById('upgCrispy').disabled = game.leaves < cCrisp;
+      document.getElementById('upgCalm').disabled = game.leaves < cCalm;
+    }
+
+    render();
+  </script>
+</body>
+</html>
